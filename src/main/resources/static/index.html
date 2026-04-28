@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ReAct4j - 智能助理Agent</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 800px;
+            height: 85vh;
+            background: #1a1a2e;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* 顶栏 */
+        .header {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            padding: 18px 24px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .header .icon {
+            font-size: 28px;
+        }
+
+        .header h1 {
+            color: #fff;
+            font-size: 20px;
+            font-weight: 600;
+        }
+
+        .header .badge {
+            background: rgba(255, 255, 255, 0.25);
+            color: #fff;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            margin-left: auto;
+        }
+
+        /* 聊天区域 */
+        .chat-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .chat-area::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .chat-area::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 3px;
+        }
+
+        /* 消息气泡 */
+        .message {
+            display: flex;
+            gap: 10px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.user {
+            flex-direction: row-reverse;
+        }
+
+        .message .avatar {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+
+        .message.user .avatar {
+            background: #667eea;
+        }
+
+        .message.agent .avatar {
+            background: #e94560;
+        }
+
+        .message .bubble {
+            max-width: 75%;
+            padding: 12px 18px;
+            border-radius: 18px;
+            line-height: 1.6;
+            font-size: 14px;
+            word-break: break-word;
+        }
+
+        .message.user .bubble {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: #fff;
+            border-bottom-right-radius: 4px;
+        }
+
+        .message.agent .bubble {
+            background: #2a2a4a;
+            color: #e0e0e0;
+            border-bottom-left-radius: 4px;
+            white-space: pre-wrap;
+        }
+
+        .message.agent .bubble.loading {
+            background: #2a2a4a;
+            color: #999;
+        }
+
+        /* 输入区 */
+        .input-area {
+            padding: 16px 20px;
+            background: #16162a;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .input-area input {
+            flex: 1;
+            padding: 14px 20px;
+            border: 2px solid #333;
+            border-radius: 30px;
+            background: #1a1a2e;
+            color: #e0e0e0;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .input-area input:focus {
+            border-color: #667eea;
+        }
+
+        .input-area input::placeholder {
+            color: #666;
+        }
+
+        .input-area button {
+            width: 48px;
+            height: 48px;
+            border: none;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: #fff;
+            font-size: 20px;
+            cursor: pointer;
+            transition: transform 0.2s, opacity 0.2s;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .input-area button:hover {
+            transform: scale(1.05);
+            opacity: 0.9;
+        }
+
+        .input-area button:active {
+            transform: scale(0.95);
+        }
+
+        .input-area button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* 空状态 */
+        .empty-state {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #666;
+            gap: 10px;
+        }
+
+        .empty-state .emoji {
+            font-size: 48px;
+        }
+
+        .empty-state p {
+            font-size: 14px;
+        }
+
+        /* 响应式 */
+        @media (max-width: 600px) {
+            .container {
+                width: 100%;
+                height: 100vh;
+                border-radius: 0;
+            }
+
+            .message .bubble {
+                max-width: 85%;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- 顶栏 -->
+    <div class="header">
+        <span class="icon">🤖</span>
+        <h1>ReAct4j</h1>
+        <span class="badge">AI Agent</span>
+    </div>
+
+    <!-- 聊天区 -->
+    <div class="chat-area" id="chatArea">
+        <div class="empty-state" id="emptyState">
+            <span class="emoji">💬</span>
+            <p>我是你的智能助理，可以搜索、计算、查百科</p>
+            <p style="color: #555; font-size: 12px;">试试问：100×27+58 等于多少？</p>
+        </div>
+    </div>
+
+    <!-- 输入区 -->
+    <div class="input-area">
+        <input
+                type="text"
+                id="questionInput"
+                placeholder="输入你的问题..."
+                autocomplete="off"
+        />
+        <button id="sendBtn" title="发送">➤</button>
+    </div>
+</div>
+
+<script>
+    const chatArea = document.getElementById('chatArea');
+    const questionInput = document.getElementById('questionInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const emptyState = document.getElementById('emptyState');
+
+    // 后端接口地址（根据实际情况修改）
+    const API_URL = 'http://localhost:8084/api/chat';
+
+    // 发送消息
+    async function sendMessage() {
+        const question = questionInput.value.trim();
+        if (!question) return;
+
+        // 隐藏空状态
+        if (emptyState) emptyState.style.display = 'none';
+
+        // 1. 添加用户消息
+        addMessage('user', question);
+
+        // 清空输入框
+        questionInput.value = '';
+
+        // 2. 添加加载中的 Agent 消息
+        const loadingId = addMessage('agent', '思考中...', true);
+
+        // 禁用按钮
+        sendBtn.disabled = true;
+        questionInput.disabled = true;
+
+        try {
+            const response = await fetch(API_URL, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'text/plain',
+                },
+                body: question,
+            });
+
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}`);
+            }
+
+            const answer = await response.text();
+
+            // 3. 替换加载消息为实际回复
+            updateMessage(loadingId, answer);
+        } catch (error) {
+            updateMessage(loadingId, `❌ 请求失败: ${error.message}\n\n请确认后端服务已启动。`);
+        } finally {
+            sendBtn.disabled = false;
+            questionInput.disabled = false;
+            questionInput.focus();
+        }
+    }
+
+    // 添加消息到聊天区
+    function addMessage(role, text, isLoading = false) {
+        const id = 'msg-' + Date.now() + '-' + Math.random().toString(36).substr(2, 6);
+
+        const messageDiv = document.createElement('div');
+        messageDiv.className = `message ${role}`;
+        messageDiv.id = id;
+
+        // 头像
+        const avatar = document.createElement('div');
+        avatar.className = 'avatar';
+        avatar.textContent = role === 'user' ? '👤' : '🤖';
+
+        // 气泡
+        const bubble = document.createElement('div');
+        bubble.className = 'bubble';
+        if (isLoading) bubble.classList.add('loading');
+        bubble.textContent = text;
+
+        messageDiv.appendChild(avatar);
+        messageDiv.appendChild(bubble);
+        chatArea.appendChild(messageDiv);
+
+        // 滚动到底部
+        chatArea.scrollTop = chatArea.scrollHeight;
+
+        return id;
+    }
+
+    // 更新消息内容
+    function updateMessage(id, text) {
+        const messageDiv = document.getElementById(id);
+        if (!messageDiv) return;
+
+        const bubble = messageDiv.querySelector('.bubble');
+        bubble.classList.remove('loading');
+        bubble.textContent = text;
+
+        // 滚动到底部
+        chatArea.scrollTop = chatArea.scrollHeight;
+    }
+
+    // 点击发送按钮
+    sendBtn.addEventListener('click', sendMessage);
+
+    // 回车发送
+    questionInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            sendMessage();
+        }
+    });
+
+    // 页面加载完成后自动聚焦输入框
+    questionInput.focus();
+</script>
+</body>
+</html>

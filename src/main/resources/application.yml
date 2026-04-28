@@ -1,0 +1,16 @@
+server:
+  port: 8084
+
+spring:
+  ai:
+    deepseek:
+      api-key: "sk-b9d282605b094f6288a4f25552bccca8"
+      chat:
+        options:
+          model: deepseek-chat
+          temperature: 0.7
+
+# 百度千帆配置
+baidu:
+  appbuilder:
+    api-key: bce-v3/ALTAK-rbqB2z7zcXx7AdidrWjbw/62e0db8f2043d16bdfb2629fece1d6a44c785735
